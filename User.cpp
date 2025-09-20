@@ -78,7 +78,7 @@ bool User::isEmpty()
 
 std::unordered_map<int, std::unique_ptr<Year> > User::getAllYears()
 {
-  return allYears;
+  return std::move(allYears);
 }
 
 

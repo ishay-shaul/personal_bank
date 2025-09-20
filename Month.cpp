@@ -53,5 +53,5 @@ double Month::getTotal () const
 
 std::unordered_map<std::string, std::unique_ptr<Item> > Month::getAllItems()
 {
-  return monthlyPurchases;
+  return std::move(monthlyPurchases);
 }

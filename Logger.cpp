@@ -2,6 +2,7 @@
 #define _USERPERSISTENCE_H_
 #include "Logger.h"
 #include <fstream>
+#include <iostream>
 #include <sstream>
 
 void Logger::saveUser(User &user, const std::string &fileName)
@@ -9,7 +10,8 @@ void Logger::saveUser(User &user, const std::string &fileName)
     std::ofstream out(fileName);
     if (!out)
     {
-        throw std::runtime_error("Cannot open file " + fileName);
+        std::cerr << "Failed to open file " << fileName << " for writing." << std::endl;
+        return;
     }
     for (const auto& pair: user.getAllYears())
     {
@@ -36,7 +38,11 @@ std::unique_ptr<User> Logger::loadUser(const std::string &fileName)
     std::ifstream in(fileName);
     if (!in)
     {
-        throw std::runtime_error("Cannot open file " + fileName);
+        std::ofstream create(fileName);
+        if (!create)
+        {
+            throw std::runtime_error("Cannot open file " + fileName);
+        }
     }
     auto user = std::make_unique<User>(10000);
     std::string line;
