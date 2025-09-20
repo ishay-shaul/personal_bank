@@ -44,7 +44,7 @@ int main(int argc, char *argv[])
     if (userInput->isFinished())
     {
       std::cout << "see you next time" << std::endl;
-      Logger::saveUser(*user, fileName);
+      Logger::saveUser(*userInput->getUser(), fileName);
       break;
     }
   }

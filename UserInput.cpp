@@ -151,17 +151,30 @@ bool UserInput::checkMonthInput(std::string &str)
 
 bool UserInput::checkYearInput(std::string &str)
 {
-  if (str.length() != YEAR_LEN){return false;}
+  if (str.length() != YEAR_LEN)
+  {
+    std::cout << "wrong length" << std::endl;
+    return false;
+  }
   for (int i = 0; i < str.size(); i++)
   {
-    if (str[i] < ZERO_C || str[i] > NINE_C){return false;}
+    if (str[i] < ZERO_C || str[i] > NINE_C)
+    {
+      std::cout << "not numbers" << std::endl;
+      return false;
+    }
   }
   int year = std::stoi(str);
   if (year < MIN_YEAR || year > MAX_YEAR)
   {
+    std::cout << "failed here" << std::endl;
     return false;
   }
-  if (!user->existYear(year)){return false;}
+  // if (user->existYear(year))
+  // {
+  //   std::cout << "already exists" << std::endl;
+  //   return false;
+  // }
   return true;
 }
 
