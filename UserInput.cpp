@@ -33,6 +33,8 @@
 #define WRONG_YEAR "year entered is invalid"
 #define DECEMBER 12
 #define EMPTY "no months or years available."
+#define MONTHLY_SUM "Monthly sum: "
+#define YEARLY_SUM "Yearly sum: "
 
 UserInput::UserInput(std::unique_ptr<User> user)
 {
@@ -125,7 +127,7 @@ void UserInput::add()
 {
   std::string givenName;
   std::cout << ITEM_NAME;
-  std::cin >> givenName;
+  std::getline(std::cin, givenName);
   double price = acceptPrice();
   int month = acceptMonth();
   int year = acceptYear();
@@ -184,7 +186,7 @@ double UserInput::acceptPrice()
   while (true)
   {
     std::cout << ITEM_PRICE;
-    std::cin >> givenPrice;
+    std::getline(std::cin, givenPrice);
     if (!checkPriceInput(givenPrice))
     {
       std::cout << WRONG_PRICE << std::endl;
@@ -201,7 +203,7 @@ int UserInput::acceptMonth()
   while (true)
   {
     std::cout << ITEM_MONTH;
-    std::cin >> givenMonth;
+    std::getline(std::cin, givenMonth);
     if (!checkMonthInput(givenMonth))
     {
       std::cout << WRONG_MONTH << std::endl;
@@ -218,7 +220,8 @@ int UserInput::acceptYear()
   while (true)
   {
     std::cout << ITEM_YEAR;
-    std::cin >> givenYear;
+    // std::cin >> givenYear;
+    std::getline(std::cin, givenYear);
     if (!checkYearInput(givenYear))
     {
         std::cout << WRONG_YEAR << std::endl;
@@ -229,32 +232,42 @@ int UserInput::acceptYear()
   }
 }
 
-double UserInput::getMonthSum()
+void UserInput::getMonthSum()
 {
   if (user->isEmpty())
   {
     std::cout << EMPTY << std::endl;
-    return 0;
+    return;
   }
   const int year = acceptYear();
   const int month = acceptMonth();
-  return user->getMonthlyTotal(month, year);
+  const double sum = user->getMonthlyTotal(month, year);
+  if (sum == 0.0)
+  {
+    std::cout << WRONG_MONTH << std::endl;
+    return;
+  }
+  std::cout << MONTHLY_SUM << sum << std::endl;
 }
 
-double UserInput::getYearSum()
+void UserInput::getYearSum()
 {
   if (user->isEmpty())
   {
     std::cout << EMPTY << std::endl;
-    return 0;
+    return;
   }
   const int year = acceptYear();
-  return user->getYearlyTotal(year);
+  const double sum = user->getYearlyTotal(year);
+  if (sum == 0.0)
+  {
+    std::cout << WRONG_YEAR << std::endl;
+    return;
+  }
+  std::cout << YEARLY_SUM << sum << std::endl;
 }
 
 User *UserInput::getUser() const
 {
   return user.get();
 }
-
-

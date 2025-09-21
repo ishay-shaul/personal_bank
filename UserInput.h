@@ -97,13 +97,13 @@ class UserInput{
    * certain year of the user's choosing
    * @return the total
    */
-  double getYearSum();
+  void getYearSum();
   /**
    * method that will return the total the user spent in a
    * certain month of the user's choosing
    * @return the total
    */
-  double getMonthSum();
+  void getMonthSum();
   /**
    * checks if the user decided to terminate the program
    * @return
