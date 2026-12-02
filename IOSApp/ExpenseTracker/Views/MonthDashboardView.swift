@@ -1,0 +1,82 @@
+import SwiftUI
+import SwiftData
+
+enum ExpenseSort: String, CaseIterable, Identifiable {
+    case chronological = "Chronological"
+    case priceHigh = "Price: High to Low"
+    case priceLow = "Price: Low to High"
+    var id: String { rawValue }
+}
+
+struct MonthDashboardView: View {
+    let monthStart: Date
+    @Environment(\.modelContext) private var context
+    @Query private var expenses: [Expense]
+    @State private var sort = ExpenseSort.chronological
+
+    init(monthStart: Date) {
+        self.monthStart = monthStart
+        let end = MonthHelper.endOfMonth(monthStart)
+        _expenses = Query(filter: #Predicate<Expense> { $0.date >= monthStart && $0.date < end },
+                          sort: \Expense.date, order: .reverse)
+    }
+
+    private var total: Decimal { expenses.reduce(Decimal.zero) { $0 + $1.price } }
+
+    private var sorted: [Expense] {
+        switch sort {
+        case .chronological: expenses.sorted { $0.date > $1.date }
+        case .priceHigh: expenses.sorted { $0.price > $1.price }
+        case .priceLow: expenses.sorted { $0.price < $1.price }
+        }
+    }
+
+    var body: some View {
+        List {
+            Section {
+                VStack(spacing: 4) {
+                    Text("Total").font(.subheadline).foregroundStyle(.secondary)
+                    Text(NumberFormat.plain(total)).font(.largeTitle.bold())
+                }
+                .frame(maxWidth: .infinity)
+                CategoryPieChart(expenses: expenses)
+            }
+            Section {
+                ForEach(sorted) { expense in
+                    ExpenseRow(expense: expense)
+                }
+                .onDelete { offsets in
+                    let items = sorted
+                    for i in offsets { context.delete(items[i]) }
+                    try? context.save()
+                }
+            } header: {
+                HStack {
+                    Text("Purchases")
+                    Spacer()
+                    Picker("Sort", selection: $sort) {
+                        ForEach(ExpenseSort.allCases) { Text($0.rawValue).tag($0) }
+                    }
+                    .pickerStyle(.menu)
+                    .textCase(nil)
+                }
+            }
+        }
+    }
+}
+
+struct ExpenseRow: View {
+    let expense: Expense
+
+    var body: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(expense.displayName)
+                Text("\(expense.type.title) · \(expense.date.formatted(date: .abbreviated, time: .omitted))")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer()
+            Text(NumberFormat.plain(expense.price))
+        }
+    }
+}
