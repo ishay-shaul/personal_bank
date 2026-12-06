@@ -16,12 +16,11 @@ struct MonthDashboardView: View {
 
     init(monthStart: Date) {
         self.monthStart = monthStart
-        let end = MonthHelper.endOfMonth(monthStart)
-        _expenses = Query(filter: #Predicate<Expense> { $0.date >= monthStart && $0.date < end },
+        _expenses = Query(filter: MonthSummary.predicate(for: monthStart),
                           sort: \Expense.date, order: .reverse)
     }
 
-    private var total: Decimal { expenses.reduce(Decimal.zero) { $0 + $1.price } }
+    private var total: Decimal { MonthSummary(expenses: expenses).total }
 
     private var sorted: [Expense] {
         switch sort {
@@ -62,6 +61,8 @@ struct MonthDashboardView: View {
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(Color(red: 0.05, green: 0.05, blue: 0.07))
     }
 }
 

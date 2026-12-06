@@ -32,5 +32,6 @@ struct RootView: View {
         .sheet(isPresented: $showingAdd) {
             AddExpenseView()
         }
+        .preferredColorScheme(.dark)
     }
 }

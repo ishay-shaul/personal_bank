@@ -11,15 +11,7 @@ struct CategorySlice: Identifiable {
 struct CategoryPieChart: View {
     let expenses: [Expense]
 
-    private var slices: [CategorySlice] {
-        let total = expenses.reduce(Decimal.zero) { $0 + $1.price }
-        guard total > 0 else { return [] }
-        return ExpenseType.allCases.compactMap { type in
-            let sum = expenses.filter { $0.type == type }.reduce(Decimal.zero) { $0 + $1.price }
-            guard sum > 0 else { return nil }
-            return CategorySlice(type: type, amount: sum, fraction: (sum / total).doubleValue)
-        }
-    }
+    private var slices: [CategorySlice] { MonthSummary(expenses: expenses).slices }
 
     var body: some View {
         if slices.isEmpty {
