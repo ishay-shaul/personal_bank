@@ -9,6 +9,8 @@ struct AddExpenseView: View {
     @State private var name = ""
     @State private var priceText = ""
     @State private var type = ExpenseType.other
+    @State private var showWait = false
+    @Environment(ExpenseActionLimiter.self) private var limiter
 
     private var parsedPrice: Decimal? { ExpenseValidator.parsePrice(priceText) }
     private var showPriceError: Bool {
@@ -39,6 +41,11 @@ struct AddExpenseView: View {
                 Picker("Type", selection: $type) {
                     ForEach(ExpenseType.allCases) { Text($0.title).tag($0) }
                 }
+                if showWait {
+                    Text("Please wait a moment")
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                }
             }
             .navigationTitle("Add Expense")
             .navigationBarTitleDisplayMode(.inline)
@@ -56,6 +63,15 @@ struct AddExpenseView: View {
     private func save() {
         guard let price = parsedPrice else { return }
         guard let expense = Expense(date: date, name: ExpenseValidator.sanitizedName(name), price: price, type: type) else { return }
+        // Rate limit: keep the sheet and entered data open when blocked.
+        guard limiter.attempt() else {
+            showWait = true
+            Task {
+                try? await Task.sleep(nanoseconds: 1_500_000_000)
+                showWait = false
+            }
+            return
+        }
         context.insert(expense)
         try? context.save()
         dismiss()

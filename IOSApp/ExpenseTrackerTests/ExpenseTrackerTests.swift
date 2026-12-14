@@ -236,4 +236,80 @@ final class ExpenseTrackerTests: XCTestCase {
         let names = Set(try! context.fetch(FetchDescriptor<Expense>()).map(\.name))
         XCTAssertEqual(names, ["recent", "today"])
     }
+
+    // MARK: trend analysis
+
+    private func analysis() -> TrendAnalysis {
+        TrendAnalysis(expenses: try! context.fetch(FetchDescriptor<Expense>()), activeMonth: monthStart())
+    }
+
+    func testComparisonColorsAndPercentages() {
+        add("a", 100, .groceries, monthOffset: -2)
+        add("b", 100, .groceries, monthOffset: -1)   // avg of 2 baseline months = 100
+        add("c", 40, .groceries)                      // -60% -> green
+        var c = analysis().comparison(for: .groceries)
+        XCTAssertEqual(c.text, "-60%"); XCTAssertEqual(c.level, .muchLower)
+
+        add("d", 110, .groceries)                     // 150 -> +50% -> red
+        c = analysis().comparison(for: .groceries)
+        XCTAssertEqual(c.text, "+50%"); XCTAssertEqual(c.level, .muchHigher)
+
+        add("e", 1, .groceries)                         // 151 -> still red
+        add("f", 100, .transport)                     // no transport baseline
+        XCTAssertEqual(analysis().comparison(for: .transport).level, .neutral)
+        XCTAssertEqual(analysis().comparison(for: .transport).text, "n/a")
+    }
+
+    func testNeutralBetweenAndNoHistory() {
+        add("a", 100, .dining, monthOffset: -1)
+        add("b", 120, .dining)
+        XCTAssertEqual(analysis().comparison(for: .dining).level, .neutral)
+        XCTAssertEqual(analysis().comparison(for: nil).text, "+20%")
+
+        let empty = TrendAnalysis(expenses: [], activeMonth: monthStart())
+        XCTAssertEqual(empty.baselineCount, 0)
+        XCTAssertTrue(empty.sharePoints.isEmpty)
+        XCTAssertEqual(empty.comparison(for: nil).level, .neutral)
+    }
+
+    func testSharePointsSumToOnePerMonthAndSkipEmptyMonths() {
+        add("a", 30, .groceries, monthOffset: -2)
+        add("b", 70, .dining, monthOffset: -2)
+        add("c", 10, .groceries)
+        let a = analysis()
+        let old = a.sharePoints.filter { $0.month == monthStart(offset: -2) }
+        XCTAssertEqual(old.reduce(0) { $0 + $1.value }, 1, accuracy: 1e-9)
+        XCTAssertEqual(old.first { $0.type == .groceries }?.value ?? 0, 0.3, accuracy: 1e-9)
+        // month -1 has no spending: no points, no crash
+        XCTAssertTrue(a.sharePoints.filter { $0.month == monthStart(offset: -1) }.isEmpty)
+        XCTAssertEqual(a.totalPoints.count, 3)
+    }
+
+    // MARK: - RateLimiter
+
+    func testRateLimiterFirstAllowedSecondBlockedThenAllowedAfterInterval() {
+        var t: TimeInterval = 100
+        var limiter = RateLimiter(now: { t })
+        XCTAssertTrue(limiter.attempt())
+        t += 0.5
+        XCTAssertFalse(limiter.attempt())
+        t += 0.5 // exactly 1.0s since the allowed attempt
+        XCTAssertTrue(limiter.attempt())
+    }
+
+    func testRateLimiterBlockedAttemptsDoNotExtendWindow() {
+        var t: TimeInterval = 0
+        var limiter = RateLimiter(now: { t })
+        XCTAssertTrue(limiter.attempt())
+        t = 0.9
+        XCTAssertFalse(limiter.attempt())
+        t = 1.0 // 1.0s after the last ALLOWED attempt, only 0.1s after the blocked one
+        XCTAssertTrue(limiter.attempt())
+    }
+
+    func testExpenseActionLimiterSharedAcrossActions() {
+        let shared = ExpenseActionLimiter()
+        XCTAssertTrue(shared.attempt())   // e.g. add
+        XCTAssertFalse(shared.attempt())  // e.g. immediate delete
+    }
 }

@@ -4,6 +4,7 @@ struct RootView: View {
     @State private var selectedMonth = MonthHelper.startOfMonth(.now)
     @State private var showingMonthSelector = false
     @State private var showingAdd = false
+    @State private var actionLimiter = ExpenseActionLimiter()
 
     var body: some View {
         NavigationStack {
@@ -32,6 +33,7 @@ struct RootView: View {
         .sheet(isPresented: $showingAdd) {
             AddExpenseView()
         }
+        .environment(actionLimiter)
         .preferredColorScheme(.dark)
     }
 }

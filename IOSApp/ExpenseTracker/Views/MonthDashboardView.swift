@@ -11,7 +11,9 @@ enum ExpenseSort: String, CaseIterable, Identifiable {
 struct MonthDashboardView: View {
     let monthStart: Date
     @Environment(\.modelContext) private var context
+    @Environment(ExpenseActionLimiter.self) private var limiter
     @Query private var expenses: [Expense]
+    @Query(sort: \Expense.date) private var allExpenses: [Expense]
     @State private var sort = ExpenseSort.chronological
 
     init(monthStart: Date) {
@@ -31,6 +33,7 @@ struct MonthDashboardView: View {
     }
 
     var body: some View {
+        let analysis = TrendAnalysis(expenses: allExpenses, activeMonth: monthStart)
         List {
             Section {
                 VStack(spacing: 4) {
@@ -40,11 +43,15 @@ struct MonthDashboardView: View {
                 .frame(maxWidth: .infinity)
                 CategoryPieChart(expenses: expenses)
             }
+            ComparisonSection(analysis: analysis)
+            TrendChartSection(analysis: analysis)
             Section {
                 ForEach(sorted) { expense in
                     ExpenseRow(expense: expense)
                 }
                 .onDelete { offsets in
+                    // One limiter check per user action; extra swipes within the cooldown are ignored.
+                    guard limiter.attempt() else { return }
                     let items = sorted
                     for i in offsets { context.delete(items[i]) }
                     try? context.save()
