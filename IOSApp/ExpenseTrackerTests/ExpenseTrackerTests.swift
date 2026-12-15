@@ -199,10 +199,22 @@ final class ExpenseTrackerTests: XCTestCase {
         XCTAssertNil(Expense(price: -5))
     }
 
+    func testModelEnforcesPriceRangeFinitenessAndNameLength() {
+        XCTAssertNil(Expense(price: Decimal(string: "0.009")!))
+        XCTAssertNil(Expense(price: Decimal(string: "1000000.01")!))
+        XCTAssertNil(Expense(price: Decimal.nan))
+        XCTAssertNotNil(Expense(price: Decimal(string: "0.01")!))
+        XCTAssertNotNil(Expense(price: 1_000_000))
+        XCTAssertNotNil(Expense(name: String(repeating: "x", count: 100), price: 1))
+        XCTAssertNil(Expense(name: String(repeating: "x", count: 101), price: 1))
+    }
+
     func testPriceParsingAcceptsOnlyPositiveNumbers() {
         XCTAssertEqual(ExpenseValidator.parsePrice("12.5"), Decimal(string: "12.5"))
         XCTAssertEqual(ExpenseValidator.parsePrice(" 7 "), 7)
-        for bad in ["", "   ", "abc", "-3", "0", "0.00", ".", "1.2.3", "$5", "1e3", "5,50", "1000000000"] {
+        XCTAssertEqual(ExpenseValidator.parsePrice("0.01"), Decimal(string: "0.01"))
+        XCTAssertEqual(ExpenseValidator.parsePrice("1000000"), 1_000_000)
+        for bad in ["", "   ", "abc", "-3", "0", "0.00", "0.009", ".", "1.2.3", "$5", "1e3", "5,50", "1000000.01", "1000000000"] {
             XCTAssertNil(ExpenseValidator.parsePrice(bad), "should reject \"\(bad)\"")
         }
     }

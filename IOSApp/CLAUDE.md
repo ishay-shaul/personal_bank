@@ -18,8 +18,8 @@ Coordinate the agents in `.claude/agents/` in this order:
 |---|---|---|
 | `id` | `UUID` | default `UUID()` |
 | `date` | `Date` | default `.now` |
-| `name` | `String` | default `""` |
-| `price` | `Decimal` | required; plain numeric value only. **Never store or display currency symbols or codes.** |
+| `name` | `String` | default `""`; maximum 100 characters |
+| `price` | `Decimal` | required; finite, between `0.01` and `1000000` inclusive; plain numeric value only. **Never store or display currency symbols or codes.** |
 | `type` | `ExpenseType` | enum, `Codable, CaseIterable`: `.groceries`, `.transport`, `.dining`, `.entertainment`, `.utilities`, `.other`; default `.other` |
 
 ## Retention Policy
@@ -28,10 +28,11 @@ Keep data for a rolling 12-month window. Automatically delete records older than
 ## User Flows & Validation
 - **Add Expense (`+` button):**
   - `date`: defaults to today (`.now`), bounded to the past 12 months.
-  - `name`: defaults to `""`; display a clean fallback such as `"Unnamed"` when empty.
-  - `price`: required. Disable Save and reject if empty, non-numeric, or `<= 0`.
+  - `name`: defaults to `""`; maximum 100 characters (enforced in the UI and the model); display a clean fallback such as `"Unnamed"` when empty.
+  - `price`: required. Disable Save and reject if empty, non-numeric, non-finite (NaN/infinity), below `0.01`, or above `1000000`. Enforce in both the UI and the model.
   - `type`: defaults to `"Other"`.
 - **Remove Expense:** swipe-to-delete (`.onDelete`) on list items, immediately updating the total, pie chart, and list.
+- **Rate Limit:** adding or removing an expense is limited to one action per second. Any add or delete attempt within 1 second of the previous successful add/delete is rejected: the Add sheet stays open with its entered data (showing a brief "Please wait" notice), and extra swipe-deletes are ignored. Use a monotonic clock (e.g. `ProcessInfo.systemUptime`), not wall-clock time.
 
 ## UI & Navigation
 - **Reusable Month Dashboard View** (`MonthDashboardView`, a single view for current and historical months):

@@ -33,7 +33,7 @@ struct AddExpenseView: View {
                     TextField("Price", text: $priceText)
                         .keyboardType(.decimalPad)
                     if showPriceError {
-                        Text("Enter a number greater than 0")
+                        Text("Enter a number from 0.01 to 1000000")
                             .font(.caption)
                             .foregroundStyle(.red)
                     }

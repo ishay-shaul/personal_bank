@@ -14,3 +14,5 @@ You are an expert iOS developer. Implement the app specified in `CLAUDE.md`.
 6. **Prices:** use `Decimal`; format as plain numbers with no currency symbols or codes anywhere.
 7. **Platform:** target iOS 17.0+ explicitly (deployment target, iOS Simulator destinations). No macOS-only APIs.
 8. Implement validation, swipe-to-delete, sort selector, and Month Selector exactly as in `CLAUDE.md`.
+9. **Name length:** limit expense `name` to a maximum of 100 characters. Enforce it in the input field (truncate as the user types) and again before saving.
+10. **Price range:** every expense `price` must be finite and positive, between `0.01` and `1000000` inclusive. Reject NaN, infinity, and out-of-range values, and keep Save disabled until the value is valid. Check this when saving, not only in the UI.

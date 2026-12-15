@@ -10,8 +10,8 @@ final class Expense {
     var type: ExpenseType = ExpenseType.other
 
     init?(id: UUID = UUID(), date: Date = .now, name: String = "", price: Decimal, type: ExpenseType = .other) {
-        // Model-layer guard: price must be strictly positive (Decimal, never Double).
-        guard price > 0 else { return nil }
+        // Model-layer guards (Decimal, never Double): finite price in [0.01, 1000000], name <= 100 characters.
+        guard ExpenseValidator.isValidPrice(price), ExpenseValidator.isValidName(name) else { return nil }
         self.id = id
         self.date = date
         self.name = name
