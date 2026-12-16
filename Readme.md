@@ -28,17 +28,22 @@ Unit tests are in `IOSApp/ExpenseTrackerTests/`.
 **Month dashboard**
 - The app opens to the current month.
 - At the top is the month's total spending.
-- A pie chart shows the share of spending per category (for example, `25%` Groceries).
-  Months with no expenses are shown without errors.
 - Below that is the list of all purchases for the month. A sort selector above the
   list orders it by date, by price (high to low) or by price (low to high).
+- Next to the sort selector, a Day menu filters the list to a single day of the month
+  ("All days" by default; only days with purchases are offered). It works together with
+  the sort and resets when you switch months. It affects only the list: the total and
+  charts always cover the whole month.
+- Below the list are the charts: a pie chart shows the share of spending per category
+  (for example, `25%` Groceries), followed by the comparison and trend views.
+  Months with no expenses are shown without errors.
 
 **Month selector**
 - The button at the top right lists the last 12 months. Choosing one opens the same
   dashboard for that month.
 
 **Adding an expense (`+` button)**
-- **Date:** defaults to today and can be set to any day in the past 12 months.
+- **Date:** defaults to today and can be set to any day from the last 12 months up to today (earlier or later dates can't be picked).
 - **Name:** optional, up to 100 characters. An expense with no name is shown as "Unnamed".
 - **Price:** required. It must be a number between `0.01` and `1,000,000`. Save stays
   disabled until the price is valid.

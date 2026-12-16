@@ -249,6 +249,31 @@ final class ExpenseTrackerTests: XCTestCase {
         XCTAssertEqual(names, ["recent", "today"])
     }
 
+    func testAddDateRangeIsLast12MonthsThroughToday() {
+        let now = Date.now
+        let r = MonthHelper.allowedDateRange(now: now)
+        XCTAssertEqual(r.upperBound, now)
+        XCTAssertEqual(r.lowerBound, cal.startOfDay(for: MonthHelper.retentionCutoff(from: now)))
+        XCTAssertTrue(r.contains(now))
+        XCTAssertFalse(r.contains(cal.date(byAdding: .month, value: -13, to: now)!))
+        XCTAssertFalse(r.contains(cal.date(byAdding: .day, value: 1, to: now)!))
+    }
+
+    func testDayFilterListsDaysAndFiltersIndependentlyOfSort() {
+        add("a", 5, .other, day: 3)
+        add("b", 50, .other, day: 3)
+        add("c", 20, .other, day: 9)
+        let all = try! context.fetch(FetchDescriptor<Expense>())
+        let days = ExpenseListFilter.days(in: all)
+        XCTAssertEqual(days.count, 2)
+        XCTAssertEqual(ExpenseListFilter.filter(all, day: nil).count, 3)
+        let day3 = days.last!
+        let filtered = ExpenseListFilter.filter(all, day: day3)
+        XCTAssertEqual(Set(filtered.map(\.name)), ["a", "b"])
+        XCTAssertEqual(filtered.sorted { $0.price > $1.price }.first?.name, "b")
+        XCTAssertTrue(ExpenseListFilter.filter(all, day: cal.date(byAdding: .day, value: 1, to: days.first!)).isEmpty)
+    }
+
     // MARK: trend analysis
 
     private func analysis() -> TrendAnalysis {

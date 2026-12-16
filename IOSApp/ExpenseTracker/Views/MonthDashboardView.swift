@@ -15,6 +15,7 @@ struct MonthDashboardView: View {
     @Query private var expenses: [Expense]
     @Query(sort: \Expense.date) private var allExpenses: [Expense]
     @State private var sort = ExpenseSort.chronological
+    @State private var dayFilter: Date?
 
     init(monthStart: Date) {
         self.monthStart = monthStart
@@ -24,11 +25,20 @@ struct MonthDashboardView: View {
 
     private var total: Decimal { MonthSummary(expenses: expenses).total }
 
+    private var availableDays: [Date] { ExpenseListFilter.days(in: expenses) }
+
+    /// Active filter day, ignored if it no longer has expenses (e.g. after deleting them).
+    private var activeDay: Date? {
+        guard let d = dayFilter, availableDays.contains(d) else { return nil }
+        return d
+    }
+
     private var sorted: [Expense] {
+        let list = ExpenseListFilter.filter(expenses, day: activeDay)
         switch sort {
-        case .chronological: expenses.sorted { $0.date > $1.date }
-        case .priceHigh: expenses.sorted { $0.price > $1.price }
-        case .priceLow: expenses.sorted { $0.price < $1.price }
+        case .chronological: return list.sorted { $0.date > $1.date }
+        case .priceHigh: return list.sorted { $0.price > $1.price }
+        case .priceLow: return list.sorted { $0.price < $1.price }
         }
     }
 
@@ -41,11 +51,12 @@ struct MonthDashboardView: View {
                     Text(NumberFormat.plain(total)).font(.largeTitle.bold())
                 }
                 .frame(maxWidth: .infinity)
-                CategoryPieChart(expenses: expenses)
             }
-            ComparisonSection(analysis: analysis)
-            TrendChartSection(analysis: analysis)
             Section {
+                if sorted.isEmpty {
+                    Text(expenses.isEmpty ? "No purchases this month" : "No purchases on this day")
+                        .foregroundStyle(.secondary)
+                }
                 ForEach(sorted) { expense in
                     ExpenseRow(expense: expense)
                 }
@@ -60,6 +71,14 @@ struct MonthDashboardView: View {
                 HStack {
                     Text("Purchases")
                     Spacer()
+                    Picker("Day", selection: $dayFilter) {
+                        Text("All days").tag(Date?.none)
+                        ForEach(availableDays, id: \.self) {
+                            Text($0.formatted(.dateTime.day().month(.abbreviated))).tag(Date?.some($0))
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    .textCase(nil)
                     Picker("Sort", selection: $sort) {
                         ForEach(ExpenseSort.allCases) { Text($0.rawValue).tag($0) }
                     }
@@ -67,7 +86,11 @@ struct MonthDashboardView: View {
                     .textCase(nil)
                 }
             }
+            Section { CategoryPieChart(expenses: expenses) }
+            ComparisonSection(analysis: analysis)
+            TrendChartSection(analysis: analysis)
         }
+        .onChange(of: monthStart) { _, _ in dayFilter = nil }
         .scrollContentBackground(.hidden)
         .background(Color(red: 0.05, green: 0.05, blue: 0.07))
     }

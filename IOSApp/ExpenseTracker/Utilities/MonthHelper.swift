@@ -22,6 +22,12 @@ enum MonthHelper {
         calendar.date(byAdding: .month, value: -monthsKept, to: now) ?? now
     }
 
+    /// Dates selectable when adding an expense: start of the day 12 months ago through now.
+    /// Matches the retention cutoff so a saved expense is never purged immediately.
+    static func allowedDateRange(now: Date = .now, calendar: Calendar = .current) -> ClosedRange<Date> {
+        calendar.startOfDay(for: retentionCutoff(from: now, calendar: calendar))...now
+    }
+
     static func title(for monthStart: Date) -> String {
         monthStart.formatted(.dateTime.month(.wide).year())
     }

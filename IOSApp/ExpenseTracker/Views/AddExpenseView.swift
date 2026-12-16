@@ -21,7 +21,7 @@ struct AddExpenseView: View {
         NavigationStack {
             Form {
                 DatePicker("Date", selection: $date,
-                           in: MonthHelper.retentionCutoff()...Date.now,
+                           in: MonthHelper.allowedDateRange(),
                            displayedComponents: .date)
                 TextField("Name", text: $name)
                     .onChange(of: name) { _, new in
@@ -62,6 +62,8 @@ struct AddExpenseView: View {
 
     private func save() {
         guard let price = parsedPrice else { return }
+        let now = Date.now
+        guard MonthHelper.allowedDateRange(now: now).contains(date) else { return }
         guard let expense = Expense(date: date, name: ExpenseValidator.sanitizedName(name), price: price, type: type) else { return }
         // Rate limit: keep the sheet and entered data open when blocked.
         guard limiter.attempt() else {
