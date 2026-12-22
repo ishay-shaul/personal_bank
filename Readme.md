@@ -1,8 +1,7 @@
 # Personal Bank
 
 ## Requirements:
-    have a file path where the computer will store
-    all the past transactions
+    Xcode.
 
 ## How to use:
     at first the program will load or create a file 
